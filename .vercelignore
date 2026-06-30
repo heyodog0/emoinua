@@ -1,0 +1,28 @@
+# Vercel does NOT honor .gitignore — must exclude these explicitly from the upload.
+# Critical: never upload ROMs or the multi-hundred-MB build toolchain.
+build/
+rom_stuff/
+node_modules/
+.git/
+
+# ROMs / patches (defense in depth)
+*.sfc
+*.smc
+*.bin
+*.bps
+*.ips
+*.ups
+path-b/hack.bps
+
+# Dev-only / not part of the served site
+serve.mjs
+path-b/_*.html
+path-b/core/*_node.js
+path-b/core/*_node.wasm
+path-b/core/*.a
+path-b/core/*.o
+path-b/core/*.c
+path-b/scripts/
+bsnes-web-runbook_2.html
+README.md
+CREDITS.md

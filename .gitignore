@@ -32,3 +32,4 @@ path-b/_*.html
 
 # internal planning doc
 bsnes-web-runbook_2.html
+.vercel
