@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>emoinua — roadmap</title>
+<style>
+  :root{ --fg:#c8c8cc; --dim:#6a6a72; --line:#222; --go:#7fd08a; --mid:#d8c46a; --hard:#e0975a; --no:#d2697f }
+  html,body{margin:0;background:#0a0a0d;color:var(--fg);font:13px/1.6 ui-monospace,Menlo,monospace}
+  main{max-width:760px;margin:0 auto;padding:48px 20px 80px}
+  h1{font-size:16px;font-weight:600;margin:0 0 2px}
+  .sub{color:var(--dim);margin:0 0 26px}
+  h2{font-size:12px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;margin:30px 0 10px}
+  table{border-collapse:collapse;width:100%}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--dim);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+  td.sys{color:#fff;font-weight:600;white-space:nowrap}
+  .tag{font-size:11px;padding:1px 6px;border-radius:4px;border:1px solid currentColor;white-space:nowrap}
+  .go{color:var(--go)} .mid{color:var(--mid)} .hard{color:var(--hard)} .no{color:var(--no)} .done{color:var(--dim)}
+  .note{color:var(--dim)} code{color:#aab}
+  ul{margin:8px 0;padding-left:18px} li{margin:3px 0}
+  a{color:#7c83ff;text-decoration:none}
+</style>
+</head>
+<body>
+<main>
+
+  <h1>emoinua — systems roadmap</h1>
+  <p class="sub">Zero-install, low-latency, accuracy-laddered emulation in the browser — extended one system at a time.</p>
+
+  <p class="note">Every system follows the same recipe: a libretro core compiled to WebAssembly
+  (<code>build-core.sh</code>), driven by our own loop (run-ahead, audio rate control, worker + SharedArrayBuffer),
+  added to the core selector with a per-system button map. Most cores are <em>not</em> cooperative-threaded, so they
+  use the simple tick-driven path — the <code>emscripten_fiber</code> work was SNES/bsnes-specific. 3D systems (N64+)
+  additionally need a GPU present path (WebGL2/WebGPU); today's present is a 2D RGBA blit.</p>
+
+  <h2>Targets</h2>
+  <table>
+    <tr><th>System</th><th>Core(s)</th><th>Effort</th><th>Notes</th></tr>
+
+    <tr>
+      <td class="sys">SNES</td>
+      <td>snes9x · bsnes-mercury · bsnes-jg</td>
+      <td><span class="tag done">shipped</span></td>
+      <td class="note">Fast↔accurate ladder; cooperative-threaded bsnes in WASM via emscripten_fiber.</td>
+    </tr>
+
+    <tr>
+      <td class="sys">Game Boy / Color</td>
+      <td>SameBoy (accurate) <span class="note">or Gambatte (fast)</span></td>
+      <td><span class="tag go">trivial</span></td>
+      <td class="note">Tiny, fast cores — near-free. One core covers GB + GBC. Run-ahead is cheap here.</td>
+    </tr>
+
+    <tr>
+      <td class="sys">GBA</td>
+      <td>mGBA</td>
+      <td><span class="tag go">easy</span></td>
+      <td class="note">Light interpreter (no JIT needed), HLE BIOS. Run-ahead shines — big romhack/speedrun scene where latency matters. Reuses the whole arch.</td>
+    </tr>
+
+    <tr>
+      <td class="sys">N64</td>
+      <td>mupen64plus-next + GLideN64</td>
+      <td><span class="tag hard">hard · research</span></td>
+      <td class="note">No JIT in WASM → interpreter only (slower); needs a WebGL2/WebGPU present path + an RDP renderer. Expect partial speed/compatibility, not a clean win. Build the GPU present path first.</td>
+    </tr>
+
+    <tr>
+      <td class="sys">Dolphin (GC/Wii)</td>
+      <td>Dolphin</td>
+      <td><span class="tag no">parked</span></td>
+      <td class="note">Not viable in-browser today: needs a high-perf PowerPC JIT (WASM has no runtime codegen) + a WebGPU-class GPU backend + lots of RAM. Also the legally hottest target. Revisit only if WASM gains JIT-capable paths.</td>
+    </tr>
+  </table>
+
+  <h2>Order of work</h2>
+  <ul>
+    <li><b>Phase 1 — SNES.</b> Done.</li>
+    <li><b>Phase 2 — GB / GBC + GBA.</b> Biggest audience for the least effort; reuses the tick-driven path. Do these next.</li>
+    <li><b>Phase 3 — N64.</b> Gated on a WebGL2/WebGPU present path. Ship lighter titles first; manage speed/compat expectations.</li>
+    <li><b>Phase 4 — Dolphin.</b> Parked behind browser-platform maturity (WASM JIT + WebGPU). Moonshot, not a milestone.</li>
+  </ul>
+
+  <h2>Cross-cutting</h2>
+  <ul>
+    <li><b>Present path:</b> 2D blit is enough through GBA; N64/Dolphin require a WebGL/WebGPU path — the real prerequisite for going 3D.</li>
+    <li><b>Input:</b> per-system button maps (GBA drops X/Y; GB is A/B/Start/Select). Touch controls are still unbuilt — needed before any of these is "playable on a phone."</li>
+    <li><b>Cores stay BYO-ROM</b> and keep their own licenses; mind each core's terms (some non-commercial / GPL).</li>
+    <li><b>Honest framing:</b> the edge is low latency + fast-yet-accurate, demonstrated on the hardest cases — not "runs everything." Lead with what genuinely works.</li>
+  </ul>
+
+</main>
+</body>
+</html>
