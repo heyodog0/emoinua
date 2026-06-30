@@ -82,6 +82,7 @@ async function play() {
     await state.emu.loadROM(romBytes);
     await state.emu.initAudio();
     $('setup').classList.remove('show');
+    document.body.classList.add('playing');   // reveal the canvas (hidden until now so the drop zone stays centered)
     state.emu.start();
     applyZoom();
     resumeAudioOnGesture();

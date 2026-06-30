@@ -8,9 +8,12 @@
   html,body{height:100%;margin:0;background:#000;color:#666;font:11px/1.4 monospace}
   *{box-sizing:border-box}
   #app{height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
-  #screen{display:block;image-rendering:pixelated;background:#000;aspect-ratio:256/224;
+  /* canvas is hidden until a game is actually playing, so the drop zone centers
+     on its own (an empty/zoomed canvas would otherwise push it off to the side) */
+  #screen{display:none;image-rendering:pixelated;background:#000;aspect-ratio:256/224;
     /* fit = largest size that fits both the viewport width and (height - bar) */
     width:min(100vw, calc((100vh - 34px) * 256 / 224));height:auto}
+  body.playing #screen{display:block}
 
   /* first-run only, if no ROM can be auto-loaded */
   #setup{display:none;flex-direction:column;align-items:center;gap:10px;text-align:center}
