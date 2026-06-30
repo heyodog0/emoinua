@@ -1,0 +1,34 @@
+# Never commit copyrighted ROMs or romhack patches — users supply their own.
+*.sfc
+*.smc
+*.bin
+*.sav
+*.srm
+*.state
+rom_stuff/
+path-b/hack.bps
+
+# Tooling / OS
+node_modules/
+.vercel/
+.netlify/
+.DS_Store
+
+# Emscripten toolchain + vendored core SOURCE (huge; rebuilt via build-core.sh).
+# Corresponding GPL source = upstream repos + our patches in path-b/core + path-b/scripts.
+build/
+
+# Build intermediates + headless node test/diff harnesses (rebuilt on demand).
+path-b/core/*.a
+path-b/core/*.o
+path-b/core/*_node.js
+path-b/core/*_node.wasm
+
+# Local-only dev test pages.
+path-b/_*.html
+
+# The compiled WASM cores ARE committed so the static site deploys without a build
+# step (snes9x.{js,wasm}, bsnes-mercury.{js,wasm}, bsnes-rewind.{js,wasm}).
+
+# internal planning doc
+bsnes-web-runbook_2.html

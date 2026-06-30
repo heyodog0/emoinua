@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kaizo SMW</title>
+<style>
+  :root{
+    --bg:#0f0f13; --fg:#e8e8ec; --muted:#83838d; --line:#24242c;
+    --panel:#16161c; --accent:#7c83ff; --danger:#e07b91;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:15px/1.6 ui-sans-serif,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+  main{max-width:600px;margin:0 auto;padding:64px 22px 80px}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.85em;color:var(--fg)}
+
+  h1{font-size:22px;font-weight:600;letter-spacing:-.01em;margin:0}
+  .sub{color:var(--muted);margin:6px 0 32px;font-size:14px}
+
+  /* drop zones */
+  .zone{display:block;border:1px solid var(--line);border-radius:12px;background:var(--panel);
+    padding:20px;cursor:pointer;transition:border-color .15s;margin:10px 0}
+  .zone:hover,.zone.hot{border-color:var(--accent)}
+  .zone.set{border-color:#2f3550}
+  .zone input{display:none}
+  .zone .label{font-size:14px}
+  .zone .opt{color:var(--muted);font-weight:400}
+  .zone .meta{display:none;margin-top:8px;font-size:12.5px;color:var(--muted)}
+  .zone.set .meta{display:block}
+  .zone .meta b{color:var(--fg);font-weight:500}
+  .zone .clear{color:var(--accent);cursor:pointer;margin-left:8px}
+  .zone .clear:hover{text-decoration:underline}
+
+  /* play row */
+  .play-row{display:flex;align-items:center;gap:14px;margin-top:22px;flex-wrap:wrap}
+  button{font:inherit}
+  .btn{appearance:none;border:0;background:var(--accent);color:#0b0b10;font-weight:600;font-size:15px;
+    padding:12px 26px;border-radius:10px;cursor:pointer}
+  .btn:disabled{background:#22222b;color:var(--muted);cursor:not-allowed}
+  .btn.sm{background:transparent;color:var(--fg);border:1px solid var(--line);font-weight:500;padding:9px 16px;font-size:13.5px}
+  .btn.sm:hover{border-color:var(--accent)}
+
+  .status{font-size:13.5px;color:var(--muted);min-height:1.2em}
+  .status.err{color:var(--danger)}
+  .status.ok{color:var(--fg)}
+
+  .errbtns{display:none;gap:10px;margin-top:12px}
+  .errbtns.show{display:flex;flex-wrap:wrap}
+
+  /* options */
+  details{margin-top:24px}
+  summary{cursor:pointer;color:var(--muted);font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;list-style:none}
+  summary::-webkit-details-marker{display:none}
+  .opts{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:13.5px;color:var(--muted);flex-wrap:wrap}
+  select{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:13px ui-monospace,Menlo,monospace}
+  .opts label{display:inline-flex;align-items:center;gap:7px}
+
+  .foot{color:var(--muted);font-size:12px;margin-top:40px;line-height:1.7}
+  .iso-note{display:none;color:var(--muted);font-size:12.5px;margin-top:14px;border-left:2px solid var(--line);padding-left:12px}
+  .iso-note.show{display:block}
+
+  /* game */
+  #stage{display:none;margin-top:28px}
+  #stage.show{display:block}
+  #game{width:100%;aspect-ratio:4/3;background:#000;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .stage-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+  .stage-head h2{font-size:14px;font-weight:600;margin:0}
+  .link{color:var(--accent);cursor:pointer;font-size:13px}
+  .link:hover{text-decoration:underline}
+  .hide{display:none !important}
+</style>
+</head>
+<body>
+<main>
+
+  <h1>Kaizo SMW <span style="font:600 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:3px 7px;vertical-align:middle">Path A · baseline</span></h1>
+  <p class="sub">Play SNES ROM hacks in your browser. Your ROM stays on your device.</p>
+
+  <p style="margin:-6px 0 26px;padding:12px 16px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;background:var(--panel);font-size:13.5px">
+    This is the older EmulatorJS baseline. The <a href="../path-b/" style="color:var(--accent);font-weight:600">custom-core build (Path B) →</a>
+    is the default now — run-ahead, audio rate control, a worker-decoupled loop, an fps HUD, controller + latency meter.
+  </p>
+
+  <label class="zone" id="rom-drop">
+    <span class="label">Choose your <b>SNES ROM</b> <span class="opt">— .sfc / .smc</span></span>
+    <span class="meta" id="rom-meta"></span>
+    <input type="file" id="rom" accept=".sfc,.smc,.bin">
+  </label>
+
+  <label class="zone" id="patch-drop">
+    <span class="label">Patch <span class="opt">— optional · .bps / .ips / .ups</span></span>
+    <span class="meta" id="patch-meta"></span>
+    <input type="file" id="patch" accept=".bps,.ips,.ups">
+  </label>
+
+  <div class="play-row">
+    <button class="btn" id="play" disabled>Play</button>
+    <span class="status" id="status">Choose a ROM to begin.</span>
+  </div>
+
+  <div class="errbtns" id="errbtns">
+    <button class="btn sm" id="skip">Play without patch</button>
+    <button class="btn sm" id="force">Apply anyway</button>
+  </div>
+
+  <div class="iso-note" id="iso-note"></div>
+
+  <details>
+    <summary>Options</summary>
+    <div class="opts">
+      <label>Core
+        <select id="core">
+          <option value="snes" selected>Snes9x</option>
+          <option value="bsnes">bsnes (accurate)</option>
+        </select>
+      </label>
+    </div>
+  </details>
+
+  <div id="stage">
+    <div class="stage-head">
+      <h2 id="now-playing">Now playing</h2>
+      <span class="link" id="reload">Load another</span>
+    </div>
+    <div id="game"></div>
+  </div>
+
+  <p class="foot">
+    Only patches are hosted here — the base ROM is read locally and never uploaded.
+    Emulation by <a href="https://github.com/EmulatorJS/EmulatorJS" target="_blank" rel="noopener" style="color:var(--accent)">EmulatorJS</a>.
+  </p>
+
+</main>
+
+<script src="../rom-patcher-js/RomPatcher.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
