@@ -78,6 +78,11 @@ async function play() {
     state.emu = new E($('screen'));
     await state.emu.init(core);
     state.emu.attachKeyboard(window);
+    { // apply remembered run-ahead (else keep the core's default), reflect in the bar
+      const ra = parseInt(localStorage.getItem('runahead') ?? String(state.emu.runahead ?? 1), 10);
+      if (state.emu.setRunahead) state.emu.setRunahead(ra);
+      $('rainfo').textContent = String(state.emu.runahead ?? ra);
+    }
     state.emu.onhud = ({ fps, gp }) => { $('hud').textContent = fps + ' fps' + (gp ? ' 🎮' : ''); };
     await state.emu.loadROM(romBytes);
     await state.emu.initAudio();
@@ -119,6 +124,31 @@ window.addEventListener('keydown', (e) => {
   else if (e.key === '-' || e.key === '_') zoomBy(1 / 1.15);
   else if (e.key === '=' || e.key === '+') zoomBy(1.15);
 });
+
+// drag any corner of the game to resize (sizes about the center, aspect-locked)
+function gripDrag(e) {
+  e.preventDefault();
+  const move = (ev) => {
+    const r = $('screen').getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const h = Math.max(Math.abs(ev.clientY - cy) * 2, Math.abs(ev.clientX - cx) * 2 * 224 / 256);
+    setZoom(Math.max(112, Math.min(2400, Math.round(h))));
+  };
+  const up = () => { document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); };
+  document.addEventListener('pointermove', move); document.addEventListener('pointerup', up);
+}
+for (const g of document.querySelectorAll('.grip')) g.addEventListener('pointerdown', gripDrag);
+
+// run-ahead: − / + in the bar (frames; higher = less input lag, more CPU). Persisted.
+function setRA(n) {
+  n = Math.max(0, Math.min(4, n));
+  localStorage.setItem('runahead', String(n));
+  $('rainfo').textContent = String(n);
+  if (state.emu && state.emu.setRunahead) state.emu.setRunahead(n);
+}
+$('raless').addEventListener('click', () => setRA((parseInt($('rainfo').textContent, 10) || 0) - 1));
+$('ramore').addEventListener('click', () => setRA((parseInt($('rainfo').textContent, 10) || 0) + 1));
+$('rainfo').textContent = localStorage.getItem('runahead') ?? '1';
 
 // bar visible by default; "hide" -> auto mode (reveals only when pointer nears the bottom)
 let barHidden = localStorage.getItem('barHidden') === '1';
